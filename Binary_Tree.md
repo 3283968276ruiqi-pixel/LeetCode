@@ -405,6 +405,219 @@ public:
 };
 ```
 
+## 26.11.19 今日重点：DFS、BFS、二叉搜索树(BST)、层序遍历(BFS+queue)
+
+### 基础知识
+**二叉搜索树（BST）**：
+- 左子树所有结点的值小于根节点
+- 右子树所有结点的值大于根节点
+- 左右子树也必须满足BST性质
+- BST的中序遍历结果**严格递增**
+
+### Leetcode 108:将有序数组转换为二叉搜索树
+题目给定一个升序数组，要求构造高度平衡的二叉搜索树。
+
+**核心思想：分治 + 递归。**
+
+解题思路：
+选择数组中间元素作为根节点。
+中间元素左侧部分构造左子树。
+中间元素右侧部分构造右子树。
+递归执行上述过程。
+
+```
+class Solution
+{
+public:
+	TreeNode* build(vector<int>& nums, int left, int right)
+	{
+		if (left > right)
+			return nullptr;
+		int mid = left + (right - left) / 2;
+		TreeNode* root = new TreeNode(nums[mid]);
+		root->left = build(nums, left, mid - 1);
+		root->right = build(nums, mid + 1, right);
+
+		return root;
+	}
+	TreeNode* sortedArrayToBST(vector<int>& nums)
+	{
+		return build(nums, 0, nums.size() - 1);
+	}
+};
+```
+
+### Leetcode 98:验证二叉搜索树
+判断是否为二叉搜索树。
+
+不能仅仅比较当前节点和左右孩子。
+因为某个节点不仅需要满足父节点的约束，还必须满足所有祖先节点的约束。
+
+**核心思想：DFS + 上下界约束。**
+
+```
+class Solution
+{
+public:
+	bool check(TreeNode* root, long long lower, long long upper)
+	{
+		if (root == nullptr)
+			return true;
+		if (root->val <= lower || root->val >= upper)
+			return false;
+
+		bool left = check(root->left, lower, root->val);
+		bool right = check(root->right, root->val, upper);
+
+		return (left && right);
+	}
+	bool isVaildBST(TreeNode* root)
+	{
+		return check(root, LLONG_MIN, LLONG_MAX);
+	}
+		
+
+};
+```
+还可以采用**中序遍历+判断是否严格递增**
+```
+class Solution {
+public:
+    long long pre = LLONG_MIN;
+
+    bool isValidBST(TreeNode* root) {
+        if (root == nullptr)
+            return true;
+
+        if (!isValidBST(root->left))
+            return false;
+
+        if (root->val <= pre)
+            return false;
+
+        pre = root->val;
+
+        return isValidBST(root->right);
+    }
+};
+```
+### LeetCode 230:二叉搜索树中第K小的元素
+由于 BST 中序遍历结果严格递增，因此第 K 个访问的节点就是第 K 小的元素。
+
+**核心思想：中序遍历 + 计数。**
+
+方法一：中序遍历+vector
+```
+class Solution {
+public:
+    vector<int> order;
+
+    void Order(TreeNode* root) {
+        if (root == nullptr)
+            return;
+
+        Order(root->left);
+        order.push_back(root->val);
+        Order(root->right);
+    }
+
+    int kthSmallest(TreeNode* root, int k) {
+        order.clear();
+        Order(root);
+
+        return order[k - 1];
+    }
+};
+```
+方法二：中序遍历+计数（相比方法一有优化，找到答案后即可提前结束递归）
+```
+class Solution {
+public:
+    int count = 0;
+    int ans = 0;
+
+    void inorder(TreeNode* root, int k) {
+        if (root == nullptr || count >= k)
+            return;
+
+        inorder(root->left, k);
+
+        if (count >= k)
+            return;
+
+        count++;
+
+        if (count == k) {
+            ans = root->val;
+            return;
+        }
+
+        inorder(root->right, k);
+    }
+
+    int kthSmallest(TreeNode* root, int k) {
+        count = 0;
+        ans = 0;
+
+        inorder(root, k);
+        return ans;
+    }
+};
+```
+
+### Leetcode 114:二叉树展开为链表
+要求将二叉树展开为符合前序遍历顺序的单链表。
+所有节点的 left 指针必须为 nullptr，right 指针连接下一个节点。
+
+**核心思想：递归 + 子树拼接。**
+
+方法一：递归展开+拼接
+```
+class Solution {
+public:
+    void flatten(TreeNode* root) {
+        if (root == nullptr)
+            return;
+
+        TreeNode* temp = root->right;
+
+        flatten(root->left);
+        flatten(root->right);
+
+        root->right = root->left;
+        root->left = nullptr;
+
+        TreeNode* cur = root;
+
+        while (cur->right != nullptr)
+            cur = cur->right;
+
+        cur->right = temp;
+    }
+};
+```
+方法二：反向前序遍历
+```
+class Solution
+{
+public:
+	TreeNode* pre = nullptr;
+	void flatten(TreeNode* root)
+	{
+		if (root == nullptr)
+			return;
+		flatten(root->right);
+		flatten(root->left);
+		root->right = pre;
+		root->left = nullptr;
+		pre = root; //pre始终指向已经处理好的链表头部
+
+	}
+
+};
+```
+
+
 
 
 
