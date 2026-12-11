@@ -875,22 +875,339 @@ vector<long long> Dijkstra(
 }
 ```
 
+## 26.12.11 今日重点：最短路、强连通分量、最小生成树
+
+**强连通分量SCC**:一个有向图中，如果一组节点内部任意两个节点都能互相到达，那么这组节点就是一个强连通分量。
+
+**Tarjan算法**是求SCC的静待你算法，需要掌握四个核心变量：
+- dfn[u]:节点u第一次被DFS访问的时间；
+- low[u]：u能够追溯到的最早结点的dfn值；
+- st:DFS过程中维护的栈；
+- inStack[u]:判断u是否仍在栈中
+
+**最小生成树MST**：对于一个连通无向带权图，需要让所有节点连通，不能出现环，总边权必须最小，满足这些条件的树就是MST
+
+**Kruskal算法**：按照边权从小到大的排序，依次选择不会形成环的边。
+
+具体步骤：
+
+1. 将所有边按照权值从小到大排序。
+3. 初始化并查集，每个节点单独属于一个集合。
+4. 从小到大遍历每条边。
+5. 如果边的两个端点属于不同集合，就选择这条边，并合并两个集合。
+6. 如果属于同一个集合，就跳过这条边，因为选择它会形成环。
+7. 当选出的边达到 \(V-1\) 条时结束。
+
+并查集DSU：一种用来维护集合关系的数据结构。要注意**路径压缩**
 
 
 
 
+### 最短路径问题
+题目描述：
+有 \(n\) 座城堡，编号为  \(1 ~ n\)，城堡之间有 \(m\) 条双向道路。
+从城堡 \(s\) 出发，前往城堡 \(t\)，每条道路都有一个通行时间。
+现在有一根魔法棒，最多可以使用一次，使用后可以让一条道路瞬间通过，不需要花费时间。
+请你求出从 \(s\) 到 \(t\) 的最短时间，以及使用魔法棒时所经过的道路起点城堡编号 \(k\)。
+如果有多种方案能得到相同的最短时间，输出编号最小的 \(k\)。
+保证从 \(s\) 可以到达 \(t\)。
 
+带权无向图+最短路径+最多一次特殊操作，应考虑Dijkstra
 
+核心思路：
+首先，假设魔法棒用在道路 \(k\rightarrow v\) 上。
+那么整个路线可以分成三部分：
+- 从起点 \(s\) 正常走到 \(k\)。
+- 使用魔法棒，从 \(k\) 瞬间到达 \(v\)。
+- 从 \(v\) 正常走到终点 \(t\)。
 
+因此总时间为：
+\[
+dist_s[k]+0+dist_t[v]
+\]
 
+**Dijkstra最易错点**:没有使用**优先队列**，优先队列中取出的距离可能已经过期，需要用 if (d != dist[u]) continue;
 
+### 集团公司分组---强连通分量SCC
+有 \(n\) 家集团公司，这些公司之间存在有向关系。
+每家公司都有一个名单，记录了它能够直接联系的其他公司。
+现在需要将所有公司划分成若干个组，要求：
+同一个组内任意两家公司都能够互相到达。
+也就是说，对于同一个组内的任意两家公司 A 和 B：
+- A 能够到达 B。
+- B 也能够到达 A。
+每家公司只能属于一个组。
+请问最少需要划分多少个组？
 
+有向图+SCC+**Tarjan算法**
 
+```
 
+const int MAXN = 100005;
+vector<int> graph[MAXN];
 
+int dfn[MAXN];
+int low[MAXN];
+bool inStack[MAXN];
 
+stack<int> st;
 
+int timer = 0;
+int sccCount = 0;
 
+void tarjan(int u)
+{
+    // 初始化时间戳
+    dfn[u] = low[u] = ++timer;
+
+    // 入栈
+    st.push(u);
+    inStack[u] = true;
+
+    for (int v : graph[u])
+    {
+        // 情况一：v 没有访问过
+        if (!dfn[v])
+        {
+            tarjan(v);
+            low[u] = min(low[u], low[v]);
+        }
+        // 情况二：v 已访问且仍在栈中
+        else if (inStack[v])
+        {
+            low[u] = min(low[u], dfn[v]);
+        }
+    }
+
+    // 找到一个 SCC 的根节点
+    if (dfn[u] == low[u])
+    {
+        sccCount++;
+
+        while (true)
+        {
+            int x = st.top();
+            st.pop();
+
+            inStack[x] = false;
+
+            if (x == u)
+                break;
+        }
+    }
+}
+
+int main()
+{
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+
+    int n;
+    cin >> n;
+
+    for (int i = 1; i <= n; i++)
+    {
+        int v;
+
+        while (cin >> v && v != 0)
+        {
+            graph[i].push_back(v);
+        }
+    }
+
+    // 可能存在多个互不连通的部分
+    for (int i = 1; i <= n; i++)
+    {
+        if (!dfn[i])
+        {
+            tarjan(i);
+        }
+    }
+
+    cout << sccCount << '\n';
+
+    return 0;
+}
+```
+
+### 公寓网络布线---最小生成树
+有 \(n\) 个房间，编号为 \(0\sim n-1\)。
+每个房间可以通过以下两种方式获得网络：
+
+1. 在房间内安装路由器，安装费用为 \(r_i\)。
+
+2. 将房间与另一个已经联网的房间通过网线连接，连接费用为 \(f_{ij}\)。
+
+现在给定各房间安装路由器的费用，以及房间之间铺设网线的费用。
+请设计一种方案，使所有房间都能够联网，并且总费用最小。
+
+**最小生成树MST+Kruskal+并查集DSU**
+
+普通最小生成树只考虑节点之间的边，而这里的路由器安装费用也需要参与比较。
+因此需要进行一个巧妙的建图操作：**增加一个虚拟节点**，路由器安装费用和网线铺设费用，全部转化成图中的边权。
+
+并查集的操作：初始化、查找根节点+路径压缩、按大小合并
+```
+void init(int n)
+{
+    fa.resize(n);
+    sz.assign(n, 1);
+
+    for (int i = 0; i < n; i++)
+        fa[i] = i;
+}
+int find(int x)
+{
+    if (fa[x] != x)
+        fa[x] = find(fa[x]);
+
+    return fa[x];
+}
+void unite(int u, int v)
+{
+    int fu = find(u);
+    int fv = find(v);
+
+    if (fu == fv)
+        return;
+
+    if (sz[fu] < sz[fv])
+        swap(fu, fv);
+
+    fa[fv] = fu;
+    sz[fu] += sz[fv];
+}
+```
+这里的sz集合表示以某个根节点为代表的集合大小
+
+完整代码：
+```
+#include <iostream>
+#include <vector>
+#include <algorithm>
+using namespace std;
+
+struct Edge
+{
+    int u, v;
+    long long w;
+};
+
+vector<int> fa;
+vector<int> sz;
+
+// 并查集初始化
+void init(int n)
+{
+    fa.resize(n);
+    sz.assign(n, 1);
+
+    for (int i = 0; i < n; i++)
+    {
+        fa[i] = i;
+    }
+}
+
+// 查找根节点 + 路径压缩
+int find(int x)
+{
+    if (fa[x] != x)
+    {
+        fa[x] = find(fa[x]);
+    }
+
+    return fa[x];
+}
+
+// 按集合大小合并
+void unite(int u, int v)
+{
+    int fu = find(u);
+    int fv = find(v);
+
+    if (fu == fv)
+        return;
+
+    if (sz[fu] < sz[fv])
+    {
+        swap(fu, fv);
+    }
+
+    fa[fv] = fu;
+    sz[fu] += sz[fv];
+}
+
+// 边权从小到大排序
+bool cmp(Edge a, Edge b)
+{
+    return a.w < b.w;
+}
+
+int main()
+{
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+
+    int n, e;
+    cin >> n >> e;
+
+    vector<Edge> edges;
+
+    // 虚拟节点编号为 n
+    // 路由器安装费用转化成边权
+    for (int i = 0; i < n; i++)
+    {
+        long long r;
+        cin >> r;
+
+        edges.push_back({n, i, r});
+    }
+
+    // 读取房间之间的网线费用
+    for (int i = 0; i < e; i++)
+    {
+        int u, v;
+        long long w;
+
+        cin >> u >> v >> w;
+
+        edges.push_back({u, v, w});
+    }
+
+    // 按边权从小到大排序
+    sort(edges.begin(), edges.end(), cmp);
+
+    // n 个房间 + 1 个虚拟节点
+    init(n + 1);
+
+    long long ans = 0;
+    int cnt = 0;
+
+    // Kruskal
+    for (const Edge& edge : edges)
+    {
+        int fu = find(edge.u);
+        int fv = find(edge.v);
+
+        // 两个端点不在同一个集合
+        if (fu != fv)
+        {
+            unite(fu, fv);
+
+            ans += edge.w;
+            cnt++;
+
+            // 一共 n+1 个节点，MST 需要 n 条边
+            if (cnt == n)
+                break;
+        }
+    }
+
+    cout << ans << '\n';
+
+    return 0;
+}
+```
 
 
 
