@@ -1209,13 +1209,70 @@ int main()
 }
 ```
 
+### 补充12.11内容：最小生成树+DFS查询
+给定一个包含 (n) 个顶点的无向正权连通图，顶点编号为 (1\sim n)。
+首先求出该图的最小生成树，然后进行 (T) 次查询。每次给定两个顶点 (a,b)，要求输出最小生成树中从 (a) 到 (b) 的路径上，权值最大的边的权值。
 
+**最小生成树（Kruskal）+树上路径查询**
 
+Kruskal是从边的角度入手来求最小生成树（即最小支撑树）：所有边按照权值从小到大排序；初始化并查集；遍历每条边，如果两个端点不在一个集合中，就选择该边并合并集合；选出(n-1)条边后结束
 
+**并查集**代码：判断两个顶点是否同属于一个集合
+```
+vector<int> fa;
 
+void init(int n) {
+    fa.resize(n + 1);
+    for (int i = 1; i <= n; i++) {
+        fa[i] = i;
+    }
+}
 
+int find(int x) {
+    if (fa[x] != x) {
+        fa[x] = find(fa[x]);
+    }
+    return fa[x];
+}
+```
 
+Kruskal中对并查集的使用：如果 fu == fv，说明两个顶点已经连通，再加入这条边会形成环，因此不能选择。
+```
+int fu = find(e.u);
+int fv = find(e.v);
 
+if (fu != fv) {
+    fa[fu] = fv;
+}
+```
+
+最小生成树的邻接表：原图使用边集（结构体数组）保存，Kruskal选出边后，将其加入新的邻接表，而且要双向添加到邻接表中，因为原图是无向图，最小生成树也是无向树
+
+DFS查询路径最大边权：u,target分别为起点和终点，parent是u的父节点，maxW是这条路径上的最大权值；记录父节点是为了防止反复搜索（无向树）
+```
+int dfs(int u, int parent, int target, int maxW) {
+    if (u == target) {
+        return maxW;
+    }
+
+    for (auto e : tree[u]) {
+        int v = e.first;
+        int w = e.second;
+
+        if (v == parent) {
+            continue;
+        }
+
+        int result = dfs(v, u, target, max(maxW, w));
+
+        if (result != -1) {
+            return result;
+        }
+    }
+
+    return -1;
+}
+```
 
 
 
